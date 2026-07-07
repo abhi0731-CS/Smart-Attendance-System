@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Attendance Logs & Reports</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f6f9; color: #333; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .filter-form { display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap; background: #e9ecef; padding: 15px; border-radius: 6px; }
+        .filter-group { display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        select, input[type="text"] { padding: 8px; border: 1px solid #ccc; border-radius: 4px; min-width: 180px; }
+        .btn { padding: 8px 15px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; align-self: flex-end; text-decoration: none; text-align: center; }
+        .btn-clear { background: #6c757d; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+        th { background-color: #343a40; color: white; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        .no-records { padding: 20px; font-style: italic; color: #777; }
+        .stats { margin-bottom: 15px; font-weight: bold; color: #495057; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Subject Attendance Reports</h2>
+    <a href="{{ url_for('index') }}" style="color: #007bff; text-decoration: none; display: inline-block; margin-bottom: 20px;">← Back to Dashboard Overview</a>
+
+    <!-- Filtering Panel -->
+    <form method="GET" action="{{ url_for('view_attendance') }}" class="filter-form">
+        <div class="filter-group">
+            <label>Filter by Subject:</label>
+            <select name="subject">
+                <option value="">-- All Subjects --</option>
+                {% for sub in subjects %}
+                    <option value="{{ sub }}" {% if sub == selected_subject %}selected{% endif %}>{{ sub }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Filter by Date:</label>
+            <select name="date">
+                <option value="">-- All Dates --</option>
+                {% for d in dates %}
+                    <option value="{{ d }}" {% if d == selected_date %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Search Student Name/ID:</label>
+            <input type="text" name="search" placeholder="Type name or ID..." value="{{ search_query }}">
+        </div>
+
+        <button type="submit" class="btn">Apply Filters</button>
+        <a href="{{ url_for('view_attendance') }}" class="btn btn-clear">Clear Filters</a>
+    </form>
+
+    <div class="stats">
+        Total Present Records Found: {{ attendance|length }}
+    </div>
+
+    <!-- Attendance Data Output Table -->
+    <table>
+        <thead>
+            <tr>
+                <th>Student ID</th>
+                <th>Student Name</th>
+                <th>Subject / Lecture</th>
+                <th>Date Marked</th>
+                <th>Time Logged</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in attendance %}
+            <tr>
+                <td>{{ record.id }}</td>
+                <td>{{ record.name }}</td>
+                <td><strong>{{ record.subject }}</strong></td>
+                <td>{{ record.date }}</td>
+                <td>{{ record.time }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="no-records">No attendance logs match the current search filters.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>

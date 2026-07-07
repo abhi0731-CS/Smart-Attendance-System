@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Registered Databases</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f6f9; }
+        table { width: 60%; margin: 20px auto; border-collapse: collapse; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+        th { background: #343a40; color: white; }
+        .del-btn { color: #dc3545; text-decoration: none; font-weight: bold; }
+        .back-link { display: block; text-align: center; margin-top: 20px; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+<h2 style="text-align: center;">Registered Management Records</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Student ID</th>
+            <th>Registered Name</th>
+            <th>Action Mapping</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for student in students %}
+        <tr>
+            <td>{{ student.id }}</td>
+            <td>{{ student.name }}</td>
+            <td><a href="{{ url_for('delete_student', student_id=student.id) }}" class="del-btn" onclick="return confirm('Are you sure you want to completely drop this student record?')">Delete profile</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<a href="{{ url_for('index') }}" class="back-link">← Return to Dashboard Overview</a>
+
+</body>
+</html>

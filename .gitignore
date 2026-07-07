@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+
+dataset/
+trainer/
+
+attendance.csv
+students.csv
+
+.vscode/
+.idea/
+
+.env

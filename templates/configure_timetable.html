@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Configure Timetable Grid & Passkeys</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f6f9; color: #333; }
+        .container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 1100px; margin: 0 auto; }
+        .section-box { background: #f8f9fa; border: 1px solid #e3e6f0; padding: 20px; border-radius: 6px; margin-bottom: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; background: white; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background: #343a40; color: white; }
+        input[type="text"] { width: 92%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; }
+        
+        /* Drag handle indicator helper styling */
+        .drag-handle { cursor: move; font-size: 20px; color: #888; user-select: none; padding: 0 5px; }
+        .sortable-chosen { background-color: #e2f0fd; } 
+        .sortable-ghost { opacity: 0.4; background-color: #cbdfff; }
+        
+        .btn-save { display: block; width: 100%; padding: 15px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 18px; font-weight: bold; }
+        .btn-add { padding: 8px 15px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; margin-bottom: 5px; }
+        .btn-danger { padding: 6px 10px; background: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .passkey-table { max-width: 600px; margin: 0 auto; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>System Settings Panel</h2>
+    <a href="{{ url_for('index') }}" style="color: #007bff; display: inline-block; margin-bottom: 20px; text-decoration: none;">← Back to Dashboard Overview</a>
+
+    <form method="POST" action="{{ url_for('configure_timetable') }}">
+        
+        <div class="section-box">
+            <h3>1. Lecture Schedule Customizer</h3>
+            <p><small> <strong></strong> Click and drag the ☰ icon on the left of any row to rearrange its sequence position!</small></p>
+            <table id="configTable">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">Move</th>
+                        <th>Time Slot Block</th>
+                        <th>Monday</th>
+                        <th>Tuesday</th>
+                        <th>Wednesday</th>
+                        <th>Thursday</th>
+                        <th>Friday</th>
+                        <th>Saturday</th>
+                        <th style="width: 70px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="timetableRowContainer">
+                    {% for row in timetable %}
+                    <tr>
+                        <td><span class="drag-handle">☰</span></td>
+                        <td><input type="text" name="time_slot" value="{{ row.slot }}" required></td>
+                        <td><input type="text" name="monday" value="{{ row.days['Monday'] }}"></td>
+                        <td><input type="text" name="tuesday" value="{{ row.days['Tuesday'] }}"></td>
+                        <td><input type="text" name="wednesday" value="{{ row.days['Wednesday'] }}"></td>
+                        <td><input type="text" name="thursday" value="{{ row.days['Thursday'] }}"></td>
+                        <td><input type="text" name="friday" value="{{ row.days['Friday'] }}"></td>
+                        <td><input type="text" name="saturday" value="{{ row.days['Saturday'] }}"></td>
+                        <td><button type="button" class="btn-danger" onclick="deleteRow(this)">Remove</button></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <button type="button" class="btn-add" onclick="addNewRow()">+ Add New Schedule Row</button>
+        </div>
+
+        <div class="section-box">
+            <h3>2. Teacher Passkey Configurator</h3>
+            <p><small>Define individual secure passkeys for your custom classes below. Unlisted items default to code <code>admin123</code>.</small></p>
+            <table class="passkey-table" id="passkeyTable">
+                <thead>
+                    <tr>
+                        <th>Subject Name</th>
+                        <th>Custom Security Passkey</th>
+                        <th style="width: 70px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, key in passkeys.items() %}
+                    <tr>
+                        <td><input type="text" name="subject_name" value="{{ name }}" placeholder="e.g. Systems - IV"></td>
+                        <td><input type="text" name="subject_key" value="{{ key }}" placeholder="Enter custom pass"></td>
+                        <td><button type="button" class="btn-danger" onclick="deleteRow(this)">Remove</button></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td><input type="text" name="subject_name" placeholder="e.g. Formal Methods II"></td>
+                        <td><input type="text" name="subject_key" placeholder="e.g. fm2026"></td>
+                        <td><button type="button" class="btn-danger" onclick="deleteRow(this)">Remove</button></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div style="text-align: center;">
+                <button type="button" class="btn-add" onclick="addPasskeyRow()">+ Add Passkey Mapping Row</button>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-save">Save System Configurations</button>
+    </form>
+</div>
+
+<script>
+const rowContainer = document.getElementById('timetableRowContainer');
+Sortable.create(rowContainer, {
+    handle: '.drag-handle',
+    animation: 150,        
+    ghostClass: 'sortable-ghost',
+    chosenClass: 'sortable-chosen'
+});
+
+function addNewRow() {
+    var tableBody = document.getElementById('timetableRowContainer');
+    var newRow = tableBody.insertRow();
+    newRow.innerHTML = `
+        <td><span class="drag-handle">☰</span></td>
+        <td><input type="text" name="time_slot" placeholder="e.g. 06:00 - 07:00" required></td>
+        <td><input type="text" name="monday" value="—"></td>
+        <td><input type="text" name="tuesday" value="—"></td>
+        <td><input type="text" name="wednesday" value="—"></td>
+        <td><input type="text" name="thursday" value="—"></td>
+        <td><input type="text" name="friday" value="—"></td>
+        <td><input type="text" name="saturday" value="—"></td>
+        <td><button type="button" class="btn-danger" onclick="deleteRow(this)">Remove</button></td>
+    `;
+}
+
+function addPasskeyRow() {
+    var tableBody = document.getElementById('passkeyTable').getElementsByTagName('tbody')[0];
+    var newRow = tableBody.insertRow();
+    newRow.innerHTML = `
+        <td><input type="text" name="subject_name" placeholder="Subject Name"></td>
+        <td><input type="text" name="subject_key" placeholder="Passkey code"></td>
+        <td><button type="button" class="btn-danger" onclick="deleteRow(this)">Remove</button></td>
+    `;
+}
+
+function deleteRow(buttonElement) {
+    var row = buttonElement.parentElement.parentElement;
+    row.parentElement.removeChild(row);
+}
+</script>
+
+</body>
+</html>
